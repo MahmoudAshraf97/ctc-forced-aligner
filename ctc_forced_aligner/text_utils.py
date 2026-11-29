@@ -177,6 +177,11 @@ def split_text(text: str, split_size: str = "word"):
         return list(text)
 
 
+# Languages written without spaces between words: align per character. ISO 639-3 codes
+# (cmn, yue, zho) plus the ISO 639-2/B code "chi" that was accepted before.
+CHAR_SPLIT_LANGUAGES = {"jpn", "chi", "zho", "cmn", "yue"}
+
+
 def preprocess_text(text, romanize, language, split_size="word", star_frequency="segment"):
     assert split_size in [
         "sentence",
@@ -187,7 +192,7 @@ def preprocess_text(text, romanize, language, split_size="word", star_frequency=
         "segment",
         "edges",
     ], "Star frequency must be segment or edges"
-    if language in ["jpn", "chi"]:
+    if language in CHAR_SPLIT_LANGUAGES:
         split_size = "char"
     text_split = split_text(text, split_size)
     norm_text = [text_normalize(line.strip(), language) for line in text_split]
@@ -195,7 +200,9 @@ def preprocess_text(text, romanize, language, split_size="word", star_frequency=
     if romanize:
         tokens = get_uroman_tokens(norm_text, language)
     else:
-        tokens = [" ".join(list(word)) for word in norm_text]
+        # text_normalize replaces punctuation inside a word ("e.g.", "U.S.-based", unspaced CJK
+        # text) with spaces; joining those would create empty letters that get_spans can't match.
+        tokens = [" ".join(c for c in word if not c.isspace()) for word in norm_text]
 
     # add <star> token to the tokens and text
     # it's used extensively here but I found that it produces more accurate results
