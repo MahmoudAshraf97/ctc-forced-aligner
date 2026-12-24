@@ -174,7 +174,7 @@ def generate_emissions(
         emissions = emissions[:, context_frames : context_frames + window_frames]
     emissions = emissions.flatten(0, 1)
 
-    if extension > 0:
+    if extension >= ratio:
         emissions = emissions[: -(extension // ratio)]
 
     emissions = torch.log_softmax(emissions, dim=-1)
